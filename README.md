@@ -20,15 +20,19 @@ The bus carries two multiplexed 7-segment digits and six status LEDs:
 
 Bit mappings, active-low LED values and the full character tables are documented in [`protocol.md`](protocol.md).
 
-## Hardware & Reverse Engineering
+## Implementation notes & reliability fixes
 
-![Debug setup](assets/DebugSetup.jpeg)
+The firmware is kept as a single-file MicroPython script (`main.py`) for direct deployment via Thonny. Several issues found during multi-day testing on the boiler required specific workarounds:
 
-![PCB top](assets/PCBTOP.jpeg)
+- **PIO-only capture (no Python GPIO IRQs):** Short `SEL1` pulses caused soft GPIO interrupts to drop frames and leave stale digits on screen. Moving both the 8-bit shift capture and the active-low `SEL` strobe check into a single 62.5 MHz RP2040 PIO state machine eliminated frame loss (0 dropped frames across millions of cycles).
+- **Zero-fragmentation history & HTTPS alerts:** Periodic heap allocations from fast polling and cached JSON strings fragmented MicroPython's heap until mbedTLS failed with `ENOMEM` (`Errno 12`) on `ntfy.sh` alerts after a few hours. Separating 6 ms FIFO draining from 30 ms decoding, pre-allocating the 288-point history in fixed `array` ring buffers, streaming `/history` in small batches, and adding a GC + retry path resolved this.
+- **24/7 Wi-Fi & HTTP recovery:** On Pico W (CYW43439), the radio can stop passing traffic after several hours while `isconnected()` still reports `True`, and stalled mobile clients can wedge `writer.drain()`. The watchdog task actively probes the router gateway, power-cycles the radio on silent failures, automatically rebinds the HTTP server after reconnects, enforces drain timeouts with a 3-client concurrency cap, and arms an 8 s hardware watchdog after a 15 s boot grace window (for easy Thonny recovery).
 
-![PCB bottom](assets/PCBBottom.jpeg)
+## Hardware & debug setup
 
-The interface uses a level-matched, non-invasive connection to the existing 74HC164N bus. The real PCB and oscilloscope setup make it possible to validate signal timing, strobe behaviour and decoded display frames against the original controller.
+| Control board (top) | Control board (bottom) | Bench debug setup |
+| --- | --- | --- |
+| ![PCB top](assets/PCBTOP.jpeg) | ![PCB bottom](assets/PCBBottom.jpeg) | ![Debug setup](assets/DebugSetup.jpeg) |
 
 ## Setup
 
@@ -38,12 +42,8 @@ The interface uses a level-matched, non-invasive connection to the existing 74HC
 
 Use 3.3 V logic on the Pico W. The original control board uses 5 V levels, so a resistive divider or level shifter is required for each input. The power supply connects to mains voltage, so use proper isolation and take care when working with the circuit.
 
-## Web interface previews
+## Web interface
 
-### UI 1
-
-![Pico Sniffer web interface 1](assets/UI1.jpeg)
-
-### UI 2
-
-![Pico Sniffer web interface 2](assets/UI2.jpeg)
+| Live readout & status LEDs | 24-hour chart & bus debug |
+| --- | --- |
+| ![Live readout and status LEDs](assets/UI1.jpeg) | ![24-hour temperature chart and debug panel](assets/UI2.jpeg) |
