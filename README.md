@@ -2,6 +2,6 @@
 
 ![Pico Sniffer hardware overview](assets/PicoSniffer.png)
 
-A small project to capture and decode the display signals from a Viessmann Vitotronic 100. The Pico W listens to the clock and data lines, while a voltage divider adapts the 5 V signals to 3.3 V. The diagram also shows the controller's shift register and display drivers.
+The aim is to add local, real-time monitoring to a Viessmann Vitotronic 100 without changing its original electronics or firmware. A Pico W listens to the existing display signals, decodes the digits and status LEDs, and makes them available on a local web page. The plan includes a 24-hour history and push alerts for warnings or faults.
 
 The power supply connects to mains voltage, so use proper isolation and take care when working with the circuit.
