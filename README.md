@@ -20,6 +20,16 @@ The bus carries two multiplexed 7-segment digits and six status LEDs:
 
 Bit mappings, active-low LED values and the full character tables are documented in [`protocol.md`](protocol.md).
 
+## Hardware & Reverse Engineering
+
+![Debug setup](assets/DebugSetup.jpeg)
+
+![PCB top](assets/PCBTOP.jpeg)
+
+![PCB bottom](assets/PCBBottom.jpeg)
+
+The interface uses a level-matched, non-invasive connection to the existing 74HC164N bus. The real PCB and oscilloscope setup make it possible to validate signal timing, strobe behaviour and decoded display frames against the original controller.
+
 ## Setup
 
 1. Open [`main.py`](main.py) in Thonny with MicroPython for Raspberry Pi Pico.
